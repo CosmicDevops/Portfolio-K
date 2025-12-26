@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keerthivasan | Software Engineer Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,900;1,900&display=swap');
+        
+        :root {
+            --bg-color: #F5F5F5;
+            --text-color: #1A1A1A;
+            --glass-bg: rgba(255, 255, 255, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.4);
+            --nav-bg: rgba(255, 255, 255, 0.7);
+            --star-color: #000000;
+            --input-bg: rgba(255, 255, 255, 0.3);
+            --primary-invert: #FFFFFF;
+            --secondary-invert: #1A1A1A;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0A0A0A;
+            --text-color: #F5F5F5;
+            --glass-bg: rgba(20, 20, 20, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --nav-bg: rgba(30, 30, 30, 0.7);
+            --star-color: #FFFFFF;
+            --input-bg: rgba(255, 255, 255, 0.05);
+            --primary-invert: #1A1A1A;
+            --secondary-invert: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            user-select: none;
+            transition: background-color 0.5s ease, color 0.5s ease;
+        }
+
+        .editable:focus {
+            outline: 2px dashed #3b82f6;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 4px;
+            padding: 2px;
+        }
+
+        .typing-cursor {
+            display: inline-block;
+            width: 4px;
+            height: 1em;
+            background-color: var(--text-color);
+            margin-left: 8px;
+            animation: blink 0.8s infinite;
+            vertical-align: middle;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .fade-transition {
+            transition: opacity 1s cubic-bezier(0.4, 0, 0.2, 1), transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .hidden-layer {
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(20px);
+        }
+
+        .visible-layer {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .input-field {
+            background: var(--input-bg);
+            border: 1px solid rgba(128, 128, 128, 0.1);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            background: var(--glass-bg);
+            border-color: var(--text-color);
+            outline: none;
+        }
+
+        .theme-toggle, .login-toggle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--secondary-invert);
+            color: var(--primary-invert);
+            border: 1px solid var(--glass-border);
+        }
+
+        .admin-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+            background: #10b981;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: bold;
+            display: none;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="canvas-container" class="absolute inset-0 z-0 cursor-grab active:cursor-grabbing"></div>
+
+    <div class="relative z-10 w-full h-screen flex flex-col pointer-events-none">
+        <nav class="w-full px-4 md:px-10 py-6 md:py-10 flex justify-between items-center pointer-events-none">
+            <div class="pointer-events-auto flex items-center gap-3 md:gap-4 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-10 h-10 md:w-12 md:h-12 rounded-xl md:rounded-2xl bg-[#1A1A1A] dark:bg-[#F5F5F5] flex items-center justify-center shadow-2xl transition-transform hover:scale-110">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" class="stroke-white dark:stroke-black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+                </div>
+                <div class="flex flex-col nav-text">
+                    <h2 id="editable-name-main" class="font-black text-sm md:text-2xl tracking-tighter uppercase italic text-current">KEERTHIVASAN V</h2>
+                    <span id="editable-sub-main" class="text-[6px] md:text-[7px] font-black tracking-[3px] opacity-30 uppercase">Software Engineer</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-2 md:gap-4 pointer-events-auto">
+                <div class="flex bg-white/70 dark:bg-zinc-800/70 backdrop-blur-3xl p-1 rounded-full border border-black/5 shadow-sm">
+                    <button id="nav-home" onclick="switchTab('home')" class="text-[7px] md:text-[9px] font-black tracking-widest px-3 md:px-6 py-2 rounded-full transition-all bg-[#1A1A1A] text-white dark:bg-[#F5F5F5] dark:text-black shadow-lg">INTRO</button>
+                    <button id="nav-skills" onclick="switchTab('skills')" class="text-[7px] md:text-[9px] font-black tracking-widest px-3 md:px-6 py-2 rounded-full transition-all text-black/30 dark:text-white/30 hover:text-current">SKILLS</button>
+                    <button id="nav-connect" onclick="switchTab('connect')" class="text-[7px] md:text-[9px] font-black tracking-widest px-3 md:px-6 py-2 rounded-full transition-all text-black/30 dark:text-white/30 hover:text-current">CONNECT</button>
+                </div>
+                
+                <button onclick="toggleTheme()" class="theme-toggle shadow-xl hover:scale-110 active:scale-95 scale-90 md:scale-100">
+                    <svg id="theme-icon-sun" class="hidden" xmlns="http://www.w3.org/2000/svg" width="16" height="16" md:width="18" md:height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+                    <svg id="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" md:width="18" md:height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+                </button>
+
+                <button id="login-btn" onclick="showLoginModal()" class="login-toggle shadow-xl hover:scale-110 active:scale-95 scale-90 md:scale-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" md:width="18" md:height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                </button>
+            </div>
+        </nav>
+
+        <main class="flex-grow relative overflow-hidden">
+            <section id="layer-home" class="fade-transition visible-layer absolute inset-0 px-6 md:px-24 flex items-center justify-center lg:justify-start">
+                <div class="max-w-4xl pointer-events-auto text-center lg:text-left">
+                    <div class="flex items-center justify-center lg:justify-start gap-3 mb-4 md:mb-6 opacity-40">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"></polyline><line x1="12" y1="19" x2="20" y2="19"></line></svg>
+                        <span id="editable-top-label" class="text-[8px] md:text-[10px] font-black tracking-[4px] uppercase">Keerthivasan Portfolio</span>
+                    </div>
+                    <h1 class="font-black leading-[1.1] tracking-tighter mb-6 md:mb-10 uppercase italic text-current text-4xl sm:text-6xl md:text-8xl min-h-[1.2em]">
+                        <span id="typing-text"></span><span class="typing-cursor"></span>
+                    </h1>
+                    <p id="editable-home-desc" class="opacity-40 text-sm md:text-3xl font-medium mb-8 md:mb-12 max-w-2xl mx-auto lg:mx-0 italic leading-relaxed px-4 md:px-0">
+                        Full stack specialist crafting enterprise applications and mobile solutions with Spring Boot, AEM, React JS, and modern web tech.
+                    </p>
+                </div>
+            </section>
+
+            <section id="layer-skills" class="fade-transition hidden-layer absolute inset-0 px-6 md:px-24 flex items-center justify-center lg:justify-start">
+                <div class="w-full lg:max-w-[50%] pointer-events-auto text-center lg:text-left">
+                    <div id="skill-content" class="transition-opacity duration-500">
+                        <div class="flex items-center justify-center lg:justify-start gap-4 mb-3 md:mb-4 opacity-20">
+                            <span id="skill-counter" class="text-[9px] md:text-[10px] font-black tracking-widest uppercase italic">Expertise 1/10</span>
+                            <div class="h-[1px] w-8 md:w-12 bg-current"></div>
+                        </div>
+                        <h2 id="skill-title" class="text-3xl sm:text-5xl lg:text-[4.2rem] font-black italic tracking-tighter uppercase leading-none text-current mb-4 md:mb-8 whitespace-normal">ADOBE AEM</h2>
+                        <div class="flex justify-center lg:justify-start gap-3 mb-6 md:mb-10">
+                            <span id="skill-tag" class="px-4 md:px-5 py-2 bg-black text-white dark:bg-white dark:text-black rounded-full text-[8px] md:text-[9px] font-black tracking-widest uppercase shadow-lg">CMS ARCHITECTURE</span>
+                        </div>
+                        <p id="skill-desc" class="opacity-40 text-xs md:text-lg leading-relaxed mb-8 md:mb-12 max-w-sm mx-auto lg:mx-0 font-medium italic">
+                            Expertise in AEM 6.5 and AEM as a Cloud Service. Building modular HTL components and OSGi services.
+                        </p>
+                        <div class="flex flex-col lg:flex-row gap-4">
+                            <div id="skill-icon-box" class="flex items-center justify-center w-12 h-12 md:w-14 md:h-14 glass-panel rounded-xl md:rounded-2xl shadow-md text-current mx-auto lg:mx-0"></div>
+                            <div id="admin-img-editor" class="hidden flex-col gap-2">
+                                <label class="text-[8px] uppercase font-bold opacity-50">Image URL</label>
+                                <input id="skill-img-input" type="text" class="input-field p-2 text-[10px] w-full max-w-xs rounded-lg mx-auto lg:mx-0" placeholder="Paste URL...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="absolute bottom-10 left-4 right-4 md:left-10 md:right-10 flex flex-col md:flex-row justify-between items-center gap-6 pointer-events-none">
+                    <div class="pointer-events-auto flex items-center gap-4 bg-white/70 dark:bg-zinc-800/70 backdrop-blur-xl p-3 md:p-4 rounded-2xl border border-black/5 shadow-sm">
+                        <div id="skill-dots" class="flex gap-1.5 md:gap-2 items-center"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="layer-connect" class="fade-transition hidden-layer absolute inset-0 px-6 md:px-24 flex items-center justify-center overflow-y-auto pt-24 pb-12 md:pt-0 md:pb-0">
+                <div class="w-full max-w-5xl pointer-events-auto grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12 items-center">
+                    <div class="text-center lg:text-left">
+                        <h2 id="editable-connect-title" class="text-4xl md:text-8xl font-black italic tracking-tighter uppercase text-current mb-4 md:mb-6 leading-none">GET IN<br>TOUCH</h2>
+                        <p id="editable-connect-desc" class="opacity-40 text-base md:text-2xl font-medium italic mb-6 md:mb-10 max-w-sm mx-auto lg:mx-0">Open for collaborations on AEM, Cloud-native apps, and system architecture.</p>
+                        <div class="flex flex-col items-center lg:items-start gap-4">
+                            <a href="#" class="flex items-center gap-4 group">
+                                <div class="w-10 h-10 rounded-full glass-panel flex items-center justify-center group-hover:bg-black group-hover:text-white dark:group-hover:bg-white dark:group-hover:text-black transition-all"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg></div>
+                                <span class="text-[10px] font-black tracking-widest uppercase italic">LinkedIn</span>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="glass-panel p-6 md:p-10 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl">
+                        <form onsubmit="event.preventDefault(); this.querySelector('button').innerText='SENT ✓'" class="flex flex-col gap-4 md:gap-6">
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[9px] font-black tracking-[3px] uppercase opacity-30 ml-2">Name</label>
+                                <input type="text" placeholder="Your Name" class="input-field p-4 md:p-5 rounded-2xl font-medium text-xs md:text-sm">
+                            </div>
+                            <div class="flex flex-col gap-2">
+                                <label class="text-[9px] font-black tracking-[3px] uppercase opacity-30 ml-2">Email</label>
+                                <input type="email" placeholder="email@example.com" class="input-field p-4 md:p-5 rounded-2xl font-medium text-xs md:text-sm">
+                            </div>
+                            <button type="submit" class="w-full bg-[#1A1A1A] text-white dark:bg-[#F5F5F5] dark:text-black py-4 md:py-5 rounded-2xl font-black text-[10px] tracking-[4px] uppercase italic hover:scale-[1.02] transition-all">Submit Query</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4 md:p-6 pointer-events-auto">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="hideLoginModal()"></div>
+        <div class="relative w-full max-w-md glass-panel p-8 md:p-10 rounded-[2rem] md:rounded-[2.5rem] shadow-2xl">
+            <h3 class="text-xl md:text-2xl font-black italic uppercase tracking-tighter mb-6 text-center">Admin Access</h3>
+            <div class="flex flex-col gap-4 md:gap-5">
+                <input id="login-user" type="text" placeholder="Username" class="input-field p-4 md:p-5 rounded-2xl font-medium text-xs md:text-sm">
+                <input id="login-pass" type="password" placeholder="Password" class="input-field p-4 md:p-5 rounded-2xl font-medium text-xs md:text-sm">
+                <button onclick="attemptLogin()" class="w-full bg-[#1A1A1A] text-white py-4 md:py-5 rounded-2xl font-black text-[10px] tracking-[4px] uppercase italic hover:scale-[1.02] transition-all">Login</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-toast" class="admin-toast">Local Changes Applied!</div>
+
+    <script>
+        // Data and State Management
+        let portfolioData = {
+            name: "KEERTHIVASAN V",
+            sub: "Software Engineer",
+            topLabel: "Keerthivasan Portfolio",
+            homeDesc: "Full stack specialist crafting enterprise applications and mobile solutions with Spring Boot, AEM, React JS, and modern web tech.",
+            connectTitle: "GET IN TOUCH",
+            connectDesc: "Open for collaborations on AEM, Cloud-native apps, and system architecture.",
+            skills: [
+                { title: "ADOBE AEM", tag: "CMS ARCHITECTURE", desc: "Expertise in AEM 6.5 and AEM as a Cloud Service.", img: 'https://i.ibb.co/4ww1jYXZ/Untitled-design-23.png', icon: 'layers' },
+                { title: "SPRING BOOT", tag: "MICROSERVICES", desc: "Architecting distributed systems with Java.", img: 'https://i.ibb.co/Q3X5Qmtt/Untitled-design-25.png', icon: 'server' },
+                { title: "AZURE CLOUD", tag: "DEVOPS & INFRA", desc: "Managing enterprise cloud infrastructure.", img: 'https://i.ibb.co/5WbQvTxw/Untitled-design-26.png', icon: 'cloud' },
+                { title: "NEXT JS", tag: "FRONTEND", desc: "Building SEO-optimized web applications.", img: 'https://i.ibb.co/F451vrXF/Untitled-design-27.png', icon: 'zap' },
+                { title: "FLUTTER", tag: "CROSS-PLATFORM", desc: "Developing natively compiled applications.", img: 'https://i.ibb.co/8p4hhsg/Untitled-design-28.png', icon: 'smartphone' },
+                { title: "REACT JS", tag: "UI DEV", desc: "Crafting interactive UIs with modern React.", img: 'https://i.ibb.co/YFrY2TFf/Untitled-design-24.png', icon: 'code' },
+                { title: "JAVA CORE", tag: "BACKEND ENG", desc: "Deep knowledge in Java 11/17.", img: 'https://i.ibb.co/4ZvKPz36/Untitled-design-29.png', icon: 'terminal' },
+                { title: "SQL DATABASE", tag: "DATA LAYER", desc: "Complex query optimization.", img: 'https://i.ibb.co/F4Sybyqx/Untitled-design-30.png', icon: 'database' },
+                { title: "NODE JS", tag: "RUNTIME", desc: "Building scalable server-side apps.", img: 'https://i.ibb.co/nN7B6h5p/Untitled-design-31.png', icon: 'cpu' },
+                { title: "APP SECURITY", tag: "SEC-OPS", desc: "Implementing OAuth2 and JWT standards.", img: 'https://i.ibb.co/1WwLK53/Untitled-design-32.png', icon: 'shield-check' }
+            ]
+        };
+
+        const iconPaths = {
+            layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.1 6.27a2 2 0 0 0 0 3.46l9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09a2 2 0 0 0 0-3.46Z"/><path d="m2.1 14.27 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/><path d="m2.1 10.27 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/>',
+            server: '<rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/>',
+            cloud: '<path d="M17.5 19c2.5 0 4.5-2 4.5-4.5 0-2.4-1.9-4.4-4.3-4.5-1-3.2-4-5.5-7.5-5.5-3.8 0-7 2.8-7.7 6.5-2.2.4-4 2.3-4 4.5 0 2.5 2 4.5 4.5 4.5Z"/>',
+            zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+            smartphone: '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+            code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+            terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+            database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>',
+            cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+            'shield-check': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/>'
+        };
+
+        let isAdmin = false;
+        let activeTab = 'home';
+        let activeSkillIndex = 0;
+        let isDragging = false;
+        let lastX = 0;
+        let isDarkMode = false;
+        
+        let scene, camera, renderer, homeGroup, skillsGroup, starField;
+        let cameraY = 0, targetCameraY = 0;
+        let homeRot = 0, homeTargetRot = 0;
+        let skillsRot = 0, skillsTargetRot = 0;
+
+        const typingWords = ["Software", "Engineer"];
+        let wordIdx = 0, charIdx = 0, isReversing = false;
+
+        // Save Functionality (In-Memory for this session)
+        function notifyUpdate() {
+            if (!isAdmin) return;
+            const toast = document.getElementById('admin-toast');
+            toast.style.display = 'block';
+            setTimeout(() => toast.style.display = 'none', 2000);
+            refresh3D();
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.setAttribute('data-theme', isDarkMode ? 'dark' : 'light');
+            if (scene) {
+                scene.background = new THREE.Color(isDarkMode ? 0x0A0A0A : 0xF5F5F5);
+                starField.material.color.setHex(isDarkMode ? 0xFFFFFF : 0x000000);
+                starField.material.opacity = isDarkMode ? 0.3 : 0.1;
+            }
+            document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDarkMode);
+            document.getElementById('theme-icon-moon').classList.toggle('hidden', isDarkMode);
+        }
+        window.toggleTheme = toggleTheme;
+
+        // Navigation
+        function switchTab(tab) {
+            activeTab = tab;
+            targetCameraY = tab === 'home' ? 0 : (tab === 'skills' ? -80 : -160);
+            
+            if (homeGroup) homeGroup.visible = (tab === 'home');
+            if (skillsGroup) skillsGroup.visible = (tab === 'skills');
+
+            ['home', 'skills', 'connect'].forEach(t => {
+                const btn = document.getElementById(`nav-${t}`);
+                if (!btn) return;
+                btn.className = (t === tab)
+                    ? 'text-[7px] md:text-[9px] font-black tracking-widest px-3 md:px-6 py-2 rounded-full transition-all bg-[#1A1A1A] text-white dark:bg-[#F5F5F5] dark:text-black shadow-lg'
+                    : 'text-[7px] md:text-[9px] font-black tracking-widest px-3 md:px-6 py-2 rounded-full transition-all text-black/30 dark:text-white/30 hover:text-current';
+            });
+            document.getElementById('layer-home').className = `fade-transition absolute inset-0 px-6 md:px-24 flex items-center justify-center lg:justify-start ${tab === 'home' ? 'visible-layer' : 'hidden-layer'}`;
+            document.getElementById('layer-skills').className = `fade-transition absolute inset-0 px-6 md:px-24 flex items-center justify-center lg:justify-start ${tab === 'skills' ? 'visible-layer' : 'hidden-layer'}`;
+            document.getElementById('layer-connect').className = `fade-transition absolute inset-0 px-6 md:px-24 flex items-center justify-center ${tab === 'connect' ? 'visible-layer' : 'hidden-layer'}`;
+        }
+        window.switchTab = switchTab;
+
+        // UI Updates
+        function renderPortfolio() {
+            document.getElementById('editable-name-main').innerText = portfolioData.name;
+            document.getElementById('editable-sub-main').innerText = portfolioData.sub;
+            document.getElementById('editable-top-label').innerText = portfolioData.topLabel;
+            document.getElementById('editable-home-desc').innerText = portfolioData.homeDesc;
+            document.getElementById('editable-connect-title').innerHTML = portfolioData.connectTitle;
+            document.getElementById('editable-connect-desc').innerText = portfolioData.connectDesc;
+            updateSkillUI();
+        }
+
+        function updateSkillUI() {
+            const skill = portfolioData.skills[activeSkillIndex];
+            const content = document.getElementById('skill-content');
+            if (!content) return;
+            
+            content.style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('skill-counter').innerText = `Expertise ${activeSkillIndex + 1}/10`;
+                document.getElementById('skill-title').innerText = skill.title;
+                document.getElementById('skill-tag').innerText = skill.tag;
+                document.getElementById('skill-desc').innerText = skill.desc;
+                document.getElementById('skill-icon-box').innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${iconPaths[skill.icon]}</svg>`;
+                const dots = document.getElementById('skill-dots');
+                dots.innerHTML = '';
+                portfolioData.skills.forEach((_, i) => {
+                    const dot = document.createElement('div');
+                    dot.className = `h-1 md:h-1.5 rounded-full transition-all duration-300 ${activeSkillIndex === i ? 'w-6 md:w-10 bg-current' : 'w-1.5 md:w-2 bg-current/10'}`;
+                    dots.appendChild(dot);
+                });
+                if (isAdmin) {
+                    document.getElementById('skill-img-input').value = skill.img;
+                }
+                content.style.opacity = '1';
+            }, 300);
+        }
+
+        // Auth Logic
+        window.showLoginModal = () => document.getElementById('login-modal').style.display = 'flex';
+        window.hideLoginModal = () => document.getElementById('login-modal').style.display = 'none';
+        
+        window.attemptLogin = () => {
+            const user = document.getElementById('login-user').value;
+            const pass = document.getElementById('login-pass').value;
+            if (user === 'keerthi' && pass === '2003#keerthi') {
+                isAdmin = true;
+                enableAdminMode();
+                hideLoginModal();
+                notifyUpdate();
+            } else {
+                alert('Invalid Credentials');
+            }
+        };
+
+        function enableAdminMode() {
+            const editables = ['editable-name-main', 'editable-sub-main', 'editable-top-label', 'editable-home-desc', 'skill-title', 'skill-tag', 'skill-desc', 'editable-connect-title', 'editable-connect-desc'];
+            editables.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.contentEditable = "true";
+                    el.classList.add('editable');
+                    el.onblur = (e) => {
+                        const text = e.target.innerText;
+                        if (id.startsWith('editable-')) {
+                            const key = id.replace('editable-', '').replace('-main', '').replace('-desc', 'Desc').replace('-title', 'Title').replace('top-label', 'topLabel');
+                            portfolioData[key] = text;
+                        } else if (id.startsWith('skill-')) {
+                            const key = id.replace('skill-', '');
+                            portfolioData.skills[activeSkillIndex][key] = text;
+                        }
+                        notifyUpdate();
+                    };
+                }
+            });
+            document.getElementById('admin-img-editor').classList.remove('hidden');
+            document.getElementById('skill-img-input').onchange = (e) => {
+                portfolioData.skills[activeSkillIndex].img = e.target.value;
+                notifyUpdate();
+            };
+            document.getElementById('login-btn').innerHTML = '✓';
+        }
+
+        // Three.js 3D Background
+        function refresh3D() {
+            if (!skillsGroup) return;
+            const loader = new THREE.TextureLoader();
+            loader.setCrossOrigin('anonymous');
+            skillsGroup.children.forEach((mesh, i) => {
+                if (portfolioData.skills[i]) {
+                    loader.load(portfolioData.skills[i].img, (t) => {
+                        mesh.material.map = t;
+                        mesh.material.needsUpdate = true;
+                    });
+                }
+            });
+        }
+
+        function init3D() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xF5F5F5);
+            camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.z = 45;
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const ambientLight = new THREE.AmbientLight(0xffffff, 1.5);
+            scene.add(ambientLight);
+            
+            const starsGeom = new THREE.BufferGeometry();
+            const starPos = new Float32Array(3000 * 3);
+            for(let i=0; i<3000*3; i++) starPos[i] = (Math.random() - 0.5) * 400;
+            starsGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starField = new THREE.Points(starsGeom, new THREE.PointsMaterial({ size: 0.1, color: 0x000000, transparent: true, opacity: 0.1 }));
+            scene.add(starField);
+
+            const loader = new THREE.TextureLoader();
+            loader.setCrossOrigin('anonymous');
+            const createMaterial = (url) => {
+                const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide });
+                loader.load(url, (t) => { 
+                    mat.map = t; 
+                    mat.needsUpdate = true; 
+                }, undefined, () => {
+                    mat.color.setHex(0x333333);
+                });
+                return mat;
+            };
+
+            const isMobile = window.innerWidth < 1024;
+            const xPos = isMobile ? 0 : 22;
+
+            homeGroup = new THREE.Group();
+            homeGroup.position.set(xPos, 0, -5);
+            const homeImages = [
+                'https://i.ibb.co/nqRsb97m/Devloper.png', 
+                'https://i.ibb.co/20hn577g/Untitled-design-34.png', 
+                'https://i.ibb.co/x8J4SpF3/Untitled-design-33.png'
+            ];
+            for(let i = 0; i < 6; i++) {
+                const g = new THREE.CylinderGeometry(20, 20, 20, 32, 1, true, (i/6)*Math.PI*2, 0.8);
+                const m = new THREE.Mesh(g, createMaterial(homeImages[i % homeImages.length]));
+                m.rotation.y = Math.PI;
+                homeGroup.add(m);
+            }
+            scene.add(homeGroup);
+
+            skillsGroup = new THREE.Group();
+            skillsGroup.position.set(xPos, -80, -5);
+            portfolioData.skills.forEach((s, i) => {
+                const g = new THREE.CylinderGeometry(20, 20, 20, 32, 1, true, (i/portfolioData.skills.length)*Math.PI*2, 0.5);
+                const m = new THREE.Mesh(g, createMaterial(s.img));
+                m.rotation.y = Math.PI;
+                skillsGroup.add(m);
+            });
+            scene.add(skillsGroup);
+            skillsGroup.visible = false;
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const time = Date.now() * 0.0002;
+                cameraY += (targetCameraY - cameraY) * 0.1;
+                camera.position.y = cameraY;
+                starField.rotation.y = time * 0.05;
+                homeRot += (homeTargetRot - homeRot) * 0.08;
+                homeGroup.rotation.y = homeRot + (time * 0.2);
+                skillsRot += (skillsTargetRot - skillsRot) * 0.08;
+                skillsGroup.rotation.y = skillsRot + (time * 0.15); 
+                renderer.render(scene, camera);
+            }
+            animate();
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+                const isMobileNow = window.innerWidth < 1024;
+                const newX = isMobileNow ? 0 : 22;
+                homeGroup.position.x = newX;
+                skillsGroup.position.x = newX;
+            });
+        }
+
+        // User Interaction
+        function setupInteraction() {
+            const handleDown = (x) => { isDragging = true; lastX = x; };
+            const handleMove = (x) => {
+                if (!isDragging) return;
+                const sensitivity = window.innerWidth < 768 ? 0.015 : 0.005;
+                const d = (x - lastX) * sensitivity;
+                if (activeTab === 'home') homeTargetRot += d;
+                else if (activeTab === 'skills') {
+                    skillsTargetRot += d;
+                    
+                    const count = portfolioData.skills.length;
+                    const circle = Math.PI * 2;
+                    const timeAdjust = (Date.now() * 0.0002) * 0.15;
+                    
+                    const currentRotation = skillsTargetRot + timeAdjust;
+                    const normalizedRotation = ((currentRotation % circle) + circle) % circle;
+                    const segmentSize = circle / count;
+                    
+                    const idx = (count - Math.round(normalizedRotation / segmentSize) % count) % count;
+                    
+                    if(idx !== activeSkillIndex && idx >= 0 && idx < count) { 
+                        activeSkillIndex = idx; 
+                        updateSkillUI(); 
+                    }
+                }
+                lastX = x;
+            };
+            window.addEventListener('mousedown', (e) => handleDown(e.clientX));
+            window.addEventListener('mousemove', (e) => handleMove(e.clientX));
+            window.addEventListener('mouseup', () => isDragging = false);
+            window.addEventListener('touchstart', (e) => handleDown(e.touches[0].clientX), {passive: true});
+            window.addEventListener('touchmove', (e) => handleMove(e.touches[0].clientX), {passive: true});
+            window.addEventListener('touchend', () => isDragging = false);
+        }
+
+        // Typing Effect
+        function updateTyping() {
+            const currentWord = typingWords[wordIdx];
+            const textEl = document.getElementById('typing-text');
+            if(textEl) textEl.innerText = currentWord.substring(0, charIdx);
+
+            if (!isReversing && charIdx <= currentWord.length) { charIdx++; setTimeout(updateTyping, 150); }
+            else if (isReversing && charIdx >= 0) { charIdx--; setTimeout(updateTyping, 75); }
+            else if (!isReversing && charIdx > currentWord.length) { setTimeout(() => { isReversing = true; updateTyping(); }, 2000); }
+            else { isReversing = false; wordIdx = (wordIdx + 1) % typingWords.length; charIdx = 0; updateTyping(); }
+        }
+
+        // Initialize App
+        window.onload = function() {
+            init3D();
+            setupInteraction();
+            updateTyping();
+            renderPortfolio();
+        };
+    </script>
+</body>
+</html>
